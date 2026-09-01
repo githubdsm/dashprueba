@@ -1,0 +1,1024 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AMECAH — Dashboard de Ventas Honda</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- CDN Libraries -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #E8001D;
+            --primary-dark: #C20019;
+            --primary-light: #FFB3BE;
+            --secondary: #0057B8;
+            --secondary-light: #EBF3FF;
+            --success: #00A651;
+            --warning: #FF8C00;
+            --danger: #E8001D;
+            --white: #FFFFFF;
+            --gray-50: #F8FAFB;
+            --gray-100: #EFF2F5;
+            --gray-200: #E2E7EE;
+            --gray-300: #C8D0DB;
+            --gray-400: #8E9BAD;
+            --gray-500: #5C6878;
+            --gray-600: #2E3B4E;
+            --gray-700: #1A2535;
+            --font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.06);
+            --shadow-md: 0 2px 10px rgba(0, 0, 0, 0.08);
+            --shadow-lg: 0 8px 28px rgba(0, 0, 0, 0.11);
+            --radius: 8px;
+        }
+
+        html {
+            font-family: var(--font);
+            background: var(--gray-50);
+            color: var(--gray-700);
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        body {
+            display: flex;
+            min-height: 100vh;
+            flex-direction: column;
+        }
+
+        /* ════════ HEADER ════════ */
+        .header {
+            background: var(--white);
+            border-bottom: 1px solid var(--gray-200);
+            padding: 16px 24px;
+            box-shadow: var(--shadow-sm);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 24px;
+        }
+
+        .header-title {
+            font-size: 22px;
+            font-weight: 700;
+            color: var(--gray-700);
+        }
+
+        .header-title span {
+            color: var(--primary);
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+
+        /* ════════ BUTTON STYLES ════════ */
+        .btn {
+            padding: 10px 16px;
+            border: none;
+            border-radius: var(--radius);
+            font-family: var(--font);
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: var(--white);
+        }
+
+        .btn-primary:hover {
+            background: var(--primary-dark);
+            box-shadow: 0 4px 12px rgba(232, 0, 29, 0.3);
+        }
+
+        .btn-secondary {
+            background: var(--gray-100);
+            color: var(--gray-600);
+            border: 1px solid var(--gray-300);
+        }
+
+        .btn-secondary:hover {
+            background: var(--gray-200);
+            border-color: var(--gray-400);
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        /* ════════ MAIN CONTAINER ════════ */
+        .container {
+            flex: 1;
+            padding: 24px;
+            max-width: 1600px;
+            margin: 0 auto;
+            width: 100%;
+        }
+
+        /* ════════ FILTERS SECTION ════════ */
+        .filters-section {
+            background: var(--white);
+            border-radius: var(--radius);
+            padding: 20px;
+            margin-bottom: 24px;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .filters-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 16px;
+            color: var(--gray-700);
+        }
+
+        .filters-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 16px;
+        }
+
+        .filter-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .filter-label {
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+            color: var(--gray-500);
+            margin-bottom: 8px;
+            letter-spacing: 0.5px;
+        }
+
+        .filter-select,
+        .filter-input {
+            padding: 10px 12px;
+            border: 1px solid var(--gray-300);
+            border-radius: var(--radius);
+            font-family: var(--font);
+            font-size: 13px;
+            background: var(--white);
+            color: var(--gray-700);
+            transition: all 0.2s;
+        }
+
+        .filter-select:focus,
+        .filter-input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(232, 0, 29, 0.1);
+        }
+
+        /* ════════ STATS CARDS ════════ */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .stat-card {
+            background: var(--white);
+            border-radius: var(--radius);
+            padding: 20px;
+            box-shadow: var(--shadow-sm);
+            border-left: 4px solid var(--primary);
+        }
+
+        .stat-label {
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+            color: var(--gray-500);
+            margin-bottom: 8px;
+            letter-spacing: 0.5px;
+        }
+
+        .stat-value {
+            font-size: 28px;
+            font-weight: 700;
+            color: var(--gray-700);
+        }
+
+        .stat-change {
+            font-size: 12px;
+            margin-top: 8px;
+            color: var(--gray-500);
+        }
+
+        /* ════════ CHARTS SECTION ════════ */
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 20px;
+        }
+
+        .chart-container {
+            background: var(--white);
+            border-radius: var(--radius);
+            padding: 20px;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .chart-title {
+            font-size: 15px;
+            font-weight: 600;
+            margin-bottom: 16px;
+            color: var(--gray-700);
+        }
+
+        .chart-wrapper {
+            position: relative;
+            height: 300px;
+        }
+
+        /* ════════ DATA TABLE ════════ */
+        .table-container {
+            background: var(--white);
+            border-radius: var(--radius);
+            padding: 20px;
+            box-shadow: var(--shadow-sm);
+            margin-top: 24px;
+            overflow-x: auto;
+        }
+
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+
+        .data-table thead {
+            background: var(--gray-100);
+            border-bottom: 2px solid var(--gray-300);
+        }
+
+        .data-table th {
+            padding: 12px;
+            text-align: left;
+            font-weight: 600;
+            color: var(--gray-700);
+            text-transform: uppercase;
+            font-size: 11px;
+            letter-spacing: 0.5px;
+        }
+
+        .data-table td {
+            padding: 12px;
+            border-bottom: 1px solid var(--gray-200);
+            color: var(--gray-600);
+        }
+
+        .data-table tbody tr:hover {
+            background: var(--gray-50);
+        }
+
+        /* ════════ LOADING STATE ════════ */
+        .loading {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            padding: 32px;
+            color: var(--gray-500);
+        }
+
+        .spinner {
+            width: 20px;
+            height: 20px;
+            border: 2px solid var(--gray-300);
+            border-top-color: var(--primary);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* ════════ MODAL ════════ */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal.show {
+            display: flex;
+        }
+
+        .modal-content {
+            background: var(--white);
+            border-radius: var(--radius);
+            padding: 32px;
+            max-width: 500px;
+            box-shadow: var(--shadow-lg);
+        }
+
+        .modal-title {
+            font-size: 18px;
+            font-weight: 700;
+            margin-bottom: 16px;
+            color: var(--gray-700);
+        }
+
+        .modal-text {
+            color: var(--gray-600);
+            margin-bottom: 24px;
+            line-height: 1.6;
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 12px;
+            justify-content: flex-end;
+        }
+
+        /* ════════ RESPONSIVE ════════ */
+        @media (max-width: 1024px) {
+            .charts-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .header {
+                flex-direction: column;
+                gap: 16px;
+                align-items: flex-start;
+            }
+
+            .filters-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .header-actions {
+                flex-direction: column;
+                width: 100%;
+            }
+
+            .btn {
+                width: 100%;
+                justify-content: center;
+            }
+
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* ════════ PRINT STYLES ════════ */
+        @media print {
+            .header, .filters-section, .header-actions {
+                display: none;
+            }
+            
+            body {
+                background: white;
+            }
+
+            .container {
+                max-width: 100%;
+                padding: 0;
+            }
+
+            .chart-container, .table-container {
+                page-break-inside: avoid;
+                box-shadow: none;
+                border: 1px solid var(--gray-300);
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- HEADER -->
+    <div class="header">
+        <div class="header-left">
+            <div class="header-title">AMECAH <span>Dashboard</span></div>
+        </div>
+        <div class="header-actions">
+            <button class="btn btn-secondary" onclick="document.getElementById('fileInput').click()">
+                📤 Cargar Excel
+            </button>
+            <button class="btn btn-primary" onclick="descargarPDF()">
+                📥 Descargar PDF
+            </button>
+            <button class="btn btn-secondary" onclick="limpiarFiltros()">
+                🔄 Limpiar
+            </button>
+            <input type="file" id="fileInput" accept=".xlsx,.xls,.csv" style="display: none;" onchange="cargarArchivo(event)">
+        </div>
+    </div>
+
+    <!-- MAIN CONTAINER -->
+    <div class="container">
+        <!-- FILTERS -->
+        <div class="filters-section">
+            <div class="filters-title">Filtros</div>
+            <div class="filters-grid">
+                <div class="filter-group">
+                    <label class="filter-label">Año</label>
+                    <select class="filter-select" id="filterAno" onchange="aplicarFiltros()">
+                        <option value="">Todos</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label class="filter-label">Mes</label>
+                    <select class="filter-select" id="filterMes" onchange="aplicarFiltros()">
+                        <option value="">Todos</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label class="filter-label">Dealer</label>
+                    <select class="filter-select" id="filterDealer" onchange="aplicarFiltros()">
+                        <option value="">Todos</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label class="filter-label">Concesionario</label>
+                    <select class="filter-select" id="filterConcesionario" onchange="aplicarFiltros()">
+                        <option value="">Todos</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label class="filter-label">Grupo</label>
+                    <select class="filter-select" id="filterGrupo" onchange="aplicarFiltros()">
+                        <option value="">Todos</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label class="filter-label">Categoría</label>
+                    <select class="filter-select" id="filterCategoria" onchange="aplicarFiltros()">
+                        <option value="">Todos</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label class="filter-label">Línea</label>
+                    <select class="filter-select" id="filterLinea" onchange="aplicarFiltros()">
+                        <option value="">Todos</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label class="filter-label">Estado/Plaza</label>
+                    <select class="filter-select" id="filterEstado" onchange="aplicarFiltros()">
+                        <option value="">Todos</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <!-- STATS CARDS -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-label">Total Vehículos</div>
+                <div class="stat-value" id="statTotal">0</div>
+                <div class="stat-change" id="statTotalChange"></div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Dealers Activos</div>
+                <div class="stat-value" id="statDealers">0</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Líneas Vendidas</div>
+                <div class="stat-value" id="statLineas">0</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Periodos</div>
+                <div class="stat-value" id="statPeriodos">0</div>
+            </div>
+        </div>
+
+        <!-- CHARTS GRID -->
+        <div class="charts-grid">
+            <div class="chart-container">
+                <div class="chart-title">Ventas por Mes</div>
+                <div class="chart-wrapper">
+                    <canvas id="chartMes"></canvas>
+                </div>
+            </div>
+
+            <div class="chart-container">
+                <div class="chart-title">Ventas por Dealer</div>
+                <div class="chart-wrapper">
+                    <canvas id="chartDealer"></canvas>
+                </div>
+            </div>
+
+            <div class="chart-container">
+                <div class="chart-title">Distribución por Línea</div>
+                <div class="chart-wrapper">
+                    <canvas id="chartLinea"></canvas>
+                </div>
+            </div>
+
+            <div class="chart-container">
+                <div class="chart-title">Distribución por Categoría</div>
+                <div class="chart-wrapper">
+                    <canvas id="chartCategoria"></canvas>
+                </div>
+            </div>
+
+            <div class="chart-container">
+                <div class="chart-title">Ventas por Grupo</div>
+                <div class="chart-wrapper">
+                    <canvas id="chartGrupo"></canvas>
+                </div>
+            </div>
+
+            <div class="chart-container">
+                <div class="chart-title">Ventas por Estado/Plaza</div>
+                <div class="chart-wrapper">
+                    <canvas id="chartEstado"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- DATA TABLE -->
+        <div class="table-container">
+            <div class="chart-title">Datos Detallados</div>
+            <table class="data-table" id="dataTable">
+                <thead>
+                    <tr>
+                        <th>Año</th>
+                        <th>Mes</th>
+                        <th>Dealer</th>
+                        <th>Concesionario</th>
+                        <th>Grupo</th>
+                        <th>Categoría</th>
+                        <th>Línea</th>
+                        <th>Versión</th>
+                        <th>Modelo</th>
+                        <th>Color</th>
+                        <th>Estado</th>
+                        <th>Plaza</th>
+                        <th>VIN</th>
+                        <th>Reporte</th>
+                    </tr>
+                </thead>
+                <tbody id="dataTableBody">
+                    <tr><td colspan="14" class="loading">Cargue un archivo Excel para ver datos</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- MODAL -->
+    <div class="modal" id="modal">
+        <div class="modal-content">
+            <div class="modal-title" id="modalTitle">Mensaje</div>
+            <div class="modal-text" id="modalText"></div>
+            <div class="modal-actions">
+                <button class="btn btn-primary" onclick="cerrarModal()">OK</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ════════════════════════════════════════════════════════
+        // VARIABLES GLOBALES
+        // ════════════════════════════════════════════════════════
+        let datosOriginales = [];
+        let datosFiltrados = [];
+        let charts = {};
+
+        const MESES = {
+            1: 'Enero', 2: 'Febrero', 3: 'Marzo', 4: 'Abril',
+            5: 'Mayo', 6: 'Junio', 7: 'Julio', 8: 'Agosto',
+            9: 'Septiembre', 10: 'Octubre', 11: 'Noviembre', 12: 'Diciembre'
+        };
+
+        const COLORES = [
+            '#E8001D', '#0057B8', '#00A651', '#FF8C00', '#6B21A8',
+            '#00869A', '#FF6B7A', '#99C2F0', '#80D4A8', '#FFD080'
+        ];
+
+        // ════════════════════════════════════════════════════════
+        // FUNCIONES PRINCIPALES
+        // ════════════════════════════════════════════════════════
+
+        function cargarArchivo(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const data = new Uint8Array(e.target.result);
+                    const workbook = XLSX.read(data, { type: 'array' });
+                    const worksheet = workbook.Sheets[workbook.SheetNames[0]];
+                    const json = XLSX.utils.sheet_to_json(worksheet);
+
+                    datosOriginales = json.map(row => ({
+                        AÑO: row.AÑO || row['AÑO'] || '',
+                        MES: row.MES || row['MES'] || '',
+                        DEALER: row.DEALER || row['DEALER'] || '',
+                        CONCESIONARIO: row.CONCESIONARIO || row['CONCESIONARIO'] || '',
+                        GRUPO: row.GRUPO || row['GRUPO'] || '',
+                        CATEGORÍA: row.CATEGORÍA || row['CATEGORÍA'] || '',
+                        LÍNEA: row.LÍNEA || row['LÍNEA'] || '',
+                        VERSIÓN: row.VERSIÓN || row['VERSIÓN'] || '',
+                        MODELO: row.MODELO || row['MODELO'] || '',
+                        COLOR: row.COLOR || row['COLOR'] || '',
+                        ESTADO: row.ESTADO || row['ESTADO'] || '',
+                        PLAZA: row.PLAZA || row['PLAZA'] || '',
+                        VIN: row.VIN || row['VIN'] || '',
+                        REPORTE: row.REPORTE || row['REPORTE'] || ''
+                    }));
+
+                    inicializarFiltros();
+                    aplicarFiltros();
+                    mostrarModal('Éxito', 'Archivo cargado correctamente. Los datos se han importado.');
+                    document.getElementById('fileInput').value = '';
+                } catch (error) {
+                    mostrarModal('Error', 'No se pudo leer el archivo. Verifique que sea un Excel válido.');
+                    console.error(error);
+                }
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        function inicializarFiltros() {
+            const anos = [...new Set(datosOriginales.map(d => d.AÑO))].sort();
+            const meses = [...new Set(datosOriginales.map(d => d.MES))].sort();
+            const dealers = [...new Set(datosOriginales.map(d => d.DEALER))].sort();
+            const concesionarios = [...new Set(datosOriginales.map(d => d.CONCESIONARIO))].sort();
+            const grupos = [...new Set(datosOriginales.map(d => d.GRUPO))].sort();
+            const categorias = [...new Set(datosOriginales.map(d => d.CATEGORÍA))].sort();
+            const lineas = [...new Set(datosOriginales.map(d => d.LÍNEA))].sort();
+            const estados = [...new Set(datosOriginales.map(d => d.ESTADO))].sort();
+
+            poblarSelect('filterAno', anos);
+            poblarSelect('filterMes', meses);
+            poblarSelect('filterDealer', dealers);
+            poblarSelect('filterConcesionario', concesionarios);
+            poblarSelect('filterGrupo', grupos);
+            poblarSelect('filterCategoria', categorias);
+            poblarSelect('filterLinea', lineas);
+            poblarSelect('filterEstado', estados);
+        }
+
+        function poblarSelect(selectId, valores) {
+            const select = document.getElementById(selectId);
+            const opcionesHTML = valores.map(v => `<option value="${v}">${v}</option>`).join('');
+            select.innerHTML = `<option value="">Todos</option>${opcionesHTML}`;
+        }
+
+        function aplicarFiltros() {
+            const filtros = {
+                AÑO: document.getElementById('filterAno').value,
+                MES: document.getElementById('filterMes').value,
+                DEALER: document.getElementById('filterDealer').value,
+                CONCESIONARIO: document.getElementById('filterConcesionario').value,
+                GRUPO: document.getElementById('filterGrupo').value,
+                CATEGORÍA: document.getElementById('filterCategoria').value,
+                LÍNEA: document.getElementById('filterLinea').value,
+                ESTADO: document.getElementById('filterEstado').value
+            };
+
+            datosFiltrados = datosOriginales.filter(d => {
+                for (let key in filtros) {
+                    if (filtros[key] && d[key] != filtros[key]) {
+                        return false;
+                    }
+                }
+                return true;
+            });
+
+            actualizarEstadisticas();
+            actualizarGraficas();
+            actualizarTabla();
+            actualizarFiltrosCascada(filtros);
+        }
+
+        function actualizarFiltrosCascada(filtrosActivos) {
+            // Actualizar opciones disponibles basadas en filtros aplicados
+            const campos = ['MES', 'DEALER', 'CONCESIONARIO', 'GRUPO', 'CATEGORÍA', 'LÍNEA', 'ESTADO'];
+            
+            campos.forEach(campo => {
+                const filterId = 'filter' + campo.charAt(0).toUpperCase() + campo.slice(1).toLowerCase();
+                if (document.getElementById(filterId)) {
+                    const valoresDisponibles = [...new Set(datosFiltrados.map(d => d[campo]))].filter(v => v).sort();
+                    const valorActual = document.getElementById(filterId).value;
+                    poblarSelect(filterId, valoresDisponibles);
+                    document.getElementById(filterId).value = valorActual;
+                }
+            });
+        }
+
+        function actualizarEstadisticas() {
+            document.getElementById('statTotal').textContent = datosFiltrados.length;
+            document.getElementById('statDealers').textContent = new Set(datosFiltrados.map(d => d.DEALER)).size;
+            document.getElementById('statLineas').textContent = new Set(datosFiltrados.map(d => d.LÍNEA)).size;
+            document.getElementById('statPeriodos').textContent = new Set(datosFiltrados.map(d => `${d.AÑO}-${d.MES}`)).size;
+        }
+
+        function actualizarGraficas() {
+            dibujarGrafica('chartMes', agruparPor('MES'));
+            dibujarGrafica('chartDealer', agruparPor('DEALER'));
+            dibujarGrafica('chartLinea', agruparPor('LÍNEA'), 'doughnut');
+            dibujarGrafica('chartCategoria', agruparPor('CATEGORÍA'), 'doughnut');
+            dibujarGrafica('chartGrupo', agruparPor('GRUPO'));
+            dibujarGrafica('chartEstado', agruparPor('ESTADO'));
+        }
+
+        function agruparPor(campo) {
+            const grouped = {};
+            datosFiltrados.forEach(d => {
+                const valor = d[campo] || 'Sin especificar';
+                grouped[valor] = (grouped[valor] || 0) + 1;
+            });
+            return grouped;
+        }
+
+        function dibujarGrafica(canvasId, datos, tipo = 'bar') {
+            const ctx = document.getElementById(canvasId).getContext('2d');
+            
+            if (charts[canvasId]) {
+                charts[canvasId].destroy();
+            }
+
+            const labels = Object.keys(datos).sort();
+            const values = labels.map(l => datos[l]);
+            const colores = labels.map((_, i) => COLORES[i % COLORES.length]);
+
+            const config = {
+                type: tipo,
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Cantidad',
+                        data: values,
+                        backgroundColor: colores,
+                        borderColor: tipo === 'doughnut' ? 'transparent' : '#fff',
+                        borderWidth: tipo === 'doughnut' ? 0 : 2,
+                        borderRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: tipo === 'doughnut' ? 'right' : 'none',
+                            labels: { font: { size: 12, family: "'Inter', sans-serif" } }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return context.parsed.y || context.parsed;
+                                }
+                            }
+                        }
+                    },
+                    scales: tipo === 'doughnut' ? {} : {
+                        y: {
+                            beginAtZero: true,
+                            grid: { drawBorder: false, color: '#f0f0f0' },
+                            ticks: { font: { size: 12 } }
+                        },
+                        x: {
+                            grid: { display: false },
+                            ticks: { font: { size: 12 } }
+                        }
+                    }
+                }
+            };
+
+            charts[canvasId] = new Chart(ctx, config);
+        }
+
+        function actualizarTabla() {
+            const tbody = document.getElementById('dataTableBody');
+            
+            if (datosFiltrados.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="14" class="loading">No hay datos para mostrar</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = datosFiltrados.slice(0, 100).map(d => `
+                <tr>
+                    <td>${d.AÑO}</td>
+                    <td>${d.MES}</td>
+                    <td>${d.DEALER}</td>
+                    <td>${d.CONCESIONARIO}</td>
+                    <td>${d.GRUPO}</td>
+                    <td>${d.CATEGORÍA}</td>
+                    <td>${d.LÍNEA}</td>
+                    <td>${d.VERSIÓN}</td>
+                    <td>${d.MODELO}</td>
+                    <td>${d.COLOR}</td>
+                    <td>${d.ESTADO}</td>
+                    <td>${d.PLAZA}</td>
+                    <td>${d.VIN}</td>
+                    <td>${d.REPORTE}</td>
+                </tr>
+            `).join('');
+        }
+
+        function limpiarFiltros() {
+            document.getElementById('filterAno').value = '';
+            document.getElementById('filterMes').value = '';
+            document.getElementById('filterDealer').value = '';
+            document.getElementById('filterConcesionario').value = '';
+            document.getElementById('filterGrupo').value = '';
+            document.getElementById('filterCategoria').value = '';
+            document.getElementById('filterLinea').value = '';
+            document.getElementById('filterEstado').value = '';
+            aplicarFiltros();
+        }
+
+        async function descargarPDF() {
+            const { jsPDF } = window.jspdf;
+            const btn = event.target;
+            btn.disabled = true;
+            btn.textContent = '⏳ Generando PDF...';
+
+            try {
+                // Capturar gráficas
+                const canvas1 = await html2canvas(document.getElementById('chartMes').parentElement);
+                const canvas2 = await html2canvas(document.getElementById('chartDealer').parentElement);
+                const canvas3 = await html2canvas(document.getElementById('chartLinea').parentElement);
+                const canvas4 = await html2canvas(document.getElementById('chartCategoria').parentElement);
+                const canvas5 = await html2canvas(document.getElementById('chartGrupo').parentElement);
+                const canvas6 = await html2canvas(document.getElementById('chartEstado').parentElement);
+
+                const doc = new jsPDF({
+                    orientation: 'portrait',
+                    unit: 'mm',
+                    format: 'letter'
+                });
+
+                const pageWidth = doc.internal.pageSize.getWidth();
+                const pageHeight = doc.internal.pageSize.getHeight();
+                const margin = 10;
+                const contentWidth = pageWidth - (margin * 2);
+                let yPos = margin;
+
+                // Título
+                doc.setFontSize(20);
+                doc.setTextColor(232, 0, 29);
+                doc.text('AMECAH — Reporte de Ventas', margin, yPos);
+                yPos += 10;
+
+                // Información de filtros
+                doc.setFontSize(10);
+                doc.setTextColor(60, 60, 60);
+                const filtros = [
+                    document.getElementById('filterAno').value ? `Año: ${document.getElementById('filterAno').value}` : '',
+                    document.getElementById('filterMes').value ? `Mes: ${document.getElementById('filterMes').value}` : '',
+                    document.getElementById('filterDealer').value ? `Dealer: ${document.getElementById('filterDealer').value}` : '',
+                ].filter(f => f).join(' | ');
+                
+                if (filtros) {
+                    doc.text('Filtros: ' + filtros, margin, yPos);
+                    yPos += 8;
+                }
+
+                // Estadísticas
+                doc.setFontSize(9);
+                doc.setTextColor(100, 100, 100);
+                doc.text(`Total de vehículos: ${document.getElementById('statTotal').textContent}`, margin, yPos);
+                yPos += 5;
+                doc.text(`Dealers activos: ${document.getElementById('statDealers').textContent}`, margin, yPos);
+                yPos += 5;
+                doc.text(`Líneas vendidas: ${document.getElementById('statLineas').textContent}`, margin, yPos);
+                yPos += 8;
+
+                // Agregar gráficas
+                const imgWidth = contentWidth / 2 - 5;
+                const imgHeight = 60;
+
+                const graficas = [canvas1, canvas2, canvas3, canvas4, canvas5, canvas6];
+                let graficaIndex = 0;
+
+                for (let i = 0; i < graficas.length; i++) {
+                    if (i % 2 === 0) {
+                        if (yPos + imgHeight > pageHeight - margin) {
+                            doc.addPage();
+                            yPos = margin;
+                        }
+                    }
+
+                    const imgData = graficas[i].toDataURL('image/png');
+                    const xPos = margin + (i % 2) * (imgWidth + 10);
+                    doc.addImage(imgData, 'PNG', xPos, yPos, imgWidth, imgHeight);
+
+                    if ((i + 1) % 2 === 0) {
+                        yPos += imgHeight + 10;
+                    }
+                }
+
+                // Tabla de datos
+                doc.addPage();
+                yPos = margin;
+
+                doc.setFontSize(14);
+                doc.setTextColor(232, 0, 29);
+                doc.text('Datos Detallados', margin, yPos);
+                yPos += 10;
+
+                // Crear tabla simplificada
+                const tableData = datosFiltrados.slice(0, 50).map(d => [
+                    d.AÑO, d.MES, d.DEALER, d.CONCESIONARIO, d.GRUPO, d.CATEGORÍA, 
+                    d.LÍNEA, d.MODELO, d.ESTADO
+                ]);
+
+                doc.autoTable({
+                    startY: yPos,
+                    head: [['Año', 'Mes', 'Dealer', 'Concesionario', 'Grupo', 'Categoría', 'Línea', 'Modelo', 'Estado']],
+                    body: tableData,
+                    margin: margin,
+                    styles: {
+                        fontSize: 8,
+                        font: 'helvetica'
+                    },
+                    headStyles: {
+                        fillColor: [232, 0, 29],
+                        textColor: [255, 255, 255],
+                        fontStyle: 'bold'
+                    },
+                    alternateRowStyles: {
+                        fillColor: [248, 250, 251]
+                    }
+                });
+
+                // Pie de página
+                const totalPages = doc.internal.getNumberOfPages();
+                for (let i = 1; i <= totalPages; i++) {
+                    doc.setPage(i);
+                    doc.setFontSize(8);
+                    doc.setTextColor(160, 160, 160);
+                    doc.text(`Página ${i} de ${totalPages}`, pageWidth - margin - 20, pageHeight - 5);
+                    doc.text('AMECAH — Reporte Confidencial', margin, pageHeight - 5);
+                }
+
+                const fecha = new Date().toISOString().slice(0, 10);
+                doc.save(`AMECAH_Reporte_${fecha}.pdf`);
+                
+                mostrarModal('Éxito', 'PDF descargado correctamente.');
+            } catch (error) {
+                mostrarModal('Error', 'No se pudo generar el PDF: ' + error.message);
+                console.error(error);
+            } finally {
+                btn.disabled = false;
+                btn.textContent = '📥 Descargar PDF';
+            }
+        }
+
+        function mostrarModal(titulo, mensaje) {
+            document.getElementById('modalTitle').textContent = titulo;
+            document.getElementById('modalText').textContent = mensaje;
+            document.getElementById('modal').classList.add('show');
+        }
+
+        function cerrarModal() {
+            document.getElementById('modal').classList.remove('show');
+        }
+
+        // Cerrar modal al hacer clic fuera
+        document.getElementById('modal').addEventListener('click', (e) => {
+            if (e.target.id === 'modal') cerrarModal();
+        });
+
+        // Inicializar
+        document.addEventListener('DOMContentLoaded', () => {
+            console.log('Dashboard listo para usar. Cargue un archivo Excel.');
+        });
+    </script>
+</body>
+</html>
